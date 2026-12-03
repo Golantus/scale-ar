@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Масштаб та пропорції</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: точний, як креслярська лінійка, але дружній до учня
+   IDEA: рулетка й масштабна лінійка — усе поруч із людиною в реальних одиницях
+   PICTURE: 3D-сцена: людина, модель і оригінал на сітці в метрах
+   COLOUR and TYPE: білий аркуш, жовта стрічка рулетки, корал для моделі, синій для оригіналу; Space Grotesk + Inter
+   LAYOUT: сцена ліворуч, панель обчислень праворуч; нижче — фото-вимірювач; на телефоні все стовпчиком */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#111316);--ink:light-dark(#15171a,#eceae6);--mut:light-dark(#5b5f66,#a3a7ad);
+ --line:light-dark(#dedfdb,#2d3137);--card:light-dark(#f3f3f0,#1a1d21);
+ --tape:#f5b700;--m:#e5482f;--o:#2563eb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;margin:0 0 10px}
+.top{padding:20px max(4vw,16px) 0;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+.top p{margin:0;color:var(--mut);max-width:62ch}
+.tape{height:22px;margin-top:14px;background:var(--tape);
+ background-image:repeating-linear-gradient(90deg,#15171a 0 1.5px,transparent 1.5px 10px),repeating-linear-gradient(90deg,#15171a 0 2px,transparent 2px 50px);
+ background-size:100% 7px,100% 13px;background-repeat:no-repeat;background-position:0 0,0 0}
+.app{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);border-bottom:1px solid var(--line)}
+.stage{position:relative;min-height:min(76vh,700px);border-right:1px solid var(--line)}
+#view{position:absolute;inset:0}#view canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:12px;bottom:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;justify-content:space-between;pointer-events:none}
+.hint{background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;color:var(--mut);max-width:44ch}
+.hud .btns{display:flex;gap:8px;flex-wrap:wrap}.hud button{pointer-events:auto}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.panel{padding:18px max(2.4vw,16px) 24px;display:flex;flex-direction:column;gap:16px}
+select,input[type=number]{min-height:44px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.lbl{font-size:13px;color:var(--mut);display:block;margin-bottom:4px}
+.dims{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.k{display:grid;gap:8px}
+.kval{font-family:"Space Grotesk";font-size:clamp(28px,3vw,38px);font-weight:700;line-height:1}
+.kval small{font-size:15px;color:var(--mut);font-weight:500;font-family:Inter}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--m)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:40px;padding:0 12px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.m{color:var(--m);font-weight:600}td.o{color:var(--o)}
+.facts{border-radius:14px;padding:14px 16px;background:var(--card);border-left:6px solid var(--tape);font-size:15px}
+.facts p{margin:0 0 6px}.facts p:last-child{margin:0}
+label.ck{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px}label.ck input{width:20px;height:20px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);border-bottom:1px solid var(--line)}
+.ph{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;max-width:1240px}
+.phbox{position:relative;border:1px dashed var(--mut);border-radius:12px;min-height:260px;display:grid;place-items:center;overflow:hidden;background:var(--card)}
+#ph{display:block;max-width:100%;max-height:70vh;cursor:crosshair;touch-action:none}
+.empty{padding:24px;text-align:center;color:var(--mut)}
+ol.steps{padding-left:20px;margin:8px 0}ol.steps li{margin-bottom:6px}ol.steps li.on{font-weight:600}
+#mlist{font-size:15px;padding-left:18px}
+.note{font-size:13px;color:var(--mut)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;max-width:1240px}.cols p,.cols li{font-size:15px}.cols ul{padding-left:18px;margin:6px 0}
+#arUI{display:none;position:fixed;left:12px;right:12px;bottom:16px;gap:8px;flex-wrap:wrap;align-items:center;background:rgba(17,19,22,.82);color:#fff;border-radius:14px;padding:10px 12px;font-size:15px}
+#arUI button{background:#fff;color:#15171a;border:0}
+@media(max-width:900px){.app,.ph{grid-template-columns:minmax(0,1fr)}.stage{min-height:60vh;border-right:0;border-bottom:1px solid var(--line)}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stage{min-height:54vh}table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="top">
+ <h1>Масштаб та пропорції</h1>
+ <p>Поставте поруч людину, модель і оригінал. Довжини змінюються в k разів, площі — у k², об’єми — у k³.</p>
+</header>
+<div class="tape" aria-hidden="true"></div>
+<main class="app">
+ <section class="stage" aria-label="3D-сцена порівняння розмірів">
+  <div id="view"></div>
+  <div class="hud">
+   <div class="hint" id="hint">Сітка — 1 м. Обертайте сцену, коліщатком змінюйте наближення.</div>
+   <div class="btns"><button id="fit">Показати все</button><button class="pri" id="xrBtn" disabled>Перевіряю AR…</button></div>
+  </div>
+ </section>
+ <aside class="panel">
+  <div><label class="lbl" for="preset">Об’єкт</label><select id="preset"></select></div>
+  <div><label class="lbl" for="body">Геометричне тіло</label><select id="body"></select></div>
+  <div><span class="lbl">Розміри оригіналу</span><div class="dims" id="dims"></div>
+   <div class="row" style="margin-top:6px"><label class="lbl" for="unit" style="margin:0">Одиниці введення</label><select id="unit" style="width:auto"><option value="0.01">сантиметри</option><option value="1">метри</option></select></div></div>
+  <div class="k">
+   <span class="lbl">Масштаб моделі (k — у скільки разів змінюються довжини)</span>
+   <div class="kval" id="kval"></div>
+   <input type="range" id="kr" min="-3" max="2" step="0.01" aria-label="Масштаб">
+   <div class="chips" id="kchips"></div>
+  </div>
+  <table aria-label="Оригінал і модель">
+   <thead><tr><th>Величина</th><th>Оригінал</th><th>Модель</th><th>Модель / ориг.</th></tr></thead>
+   <tbody id="tbl"></tbody>
+  </table>
+  <div class="facts" id="facts"></div>
+  <div class="row">
+   <div style="flex:1"><label class="lbl" for="hum">Зріст людини, см</label><input type="number" id="hum" min="50" max="250" step="1" value="170"></div>
+   <label class="ck"><input type="checkbox" id="showO" checked> Показати оригінал</label>
+  </div>
+ </aside>
+</main>
+
+<section class="band">
+ <div class="ph">
+  <div>
+   <h2>Фото-вимірювач</h2>
+   <div class="phbox" id="phbox"><div class="empty" id="phEmpty">Завантажте фото, на якому поруч з об’єктом лежить аркуш A4 або банківська картка.<br>Або спробуйте демо-сцену.</div><canvas id="ph" hidden></canvas></div>
+  </div>
+  <div>
+   <div class="row"><input type="file" id="phFile" accept="image/*" aria-label="Фото"><button id="demo">Демо-сцена</button></div>
+   <div style="margin-top:12px"><label class="lbl" for="ref">Еталон відомого розміру</label>
+    <select id="ref"><option value="21,29.7">Аркуш A4 — 21 × 29,7 см</option><option value="14.8,21">Аркуш A5 — 14,8 × 21 см</option><option value="5.398,8.56">Банківська картка — 5,4 × 8,56 см</option><option value="20.3,29.7">Зошит учнівський — 20,3 × 29,7 см (умовно)</option></select></div>
+   <ol class="steps" id="steps">
+    <li>Клацніть 4 кути еталона по колу: лівий верхній, правий верхній, правий нижній, лівий нижній.</li>
+    <li>Клацніть дві точки на тій самій площині — отримаєте відстань у сантиметрах.</li>
+    <li>Або натисніть «Знайти об’єкти» — нейромережа COCO-SSD знайде предмети й оцінить їхній розмір.</li>
+   </ol>
+   <ul id="mlist"></ul>
+   <div class="row"><button id="det">Знайти об’єкти (нейромережа)</button><button id="clrM">Скинути виміри</button><button id="clrR">Скинути еталон</button></div>
+   <p class="note" id="detNote">Обчислення — гомографія площини: 4 точки еталона задають перспективне перетворення фото на «вид згори».</p>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="cols">
+  <div><h2>Головне правило подібності</h2>
+   <p>Якщо всі довжини змінити в k разів, площа поверхні зміниться в k², а об’єм — у k³ разів. Модель піраміди Хеопса в масштабі 1 : 1000 має в мільйон разів меншу площу і в мільярд разів менший об’єм.</p>
+   <p>Пропорції людини: зріст ≈ 8 висот голови — так побудовано фігуру в сцені.</p></div>
+  <div><h2>ML і комп’ютерний зір</h2>
+   <p><b>Детекція.</b> COCO-SSD — згорткова нейромережа (MobileNet + SSD), що знаходить 80 класів предметів і повертає їхні прямокутники.</p>
+   <p><b>Метрика.</b> Пікселі перетворюються на сантиметри через гомографію: еталон дає масштаб у місці, де стоїть предмет. Результат наближений, похибка росте, якщо предмет далеко від площини еталона.</p></div>
+  <div><h2>Перевірте себе</h2>
+   <ul><li>Куб збільшили вдвічі. У скільки разів більше фарби і води знадобиться?</li>
+   <li>Яким має бути масштаб, щоб модель контейнера була вашого зросту?</li>
+   <li>Скільки бляшанок «вміщається» в один кубометр?</li>
+   <li>Виміряйте фото-вимірювачем зошит і порівняйте з лінійкою.</li></ul>
+   <p class="note" id="xrNote"></p></div>
+ </div>
+</section>
+<div id="arUI"><span id="arInfo"></span><button id="arClear">Очистити</button><button id="arExit">Вийти</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const hint=$('#hint');
+const COL={m:'#e5482f',o:'#2563eb',tape:'#f5b700'};
+
+/* ---------- числа й одиниці ---------- */
+function num(x){if(!isFinite(x))return '—';const a=Math.abs(x);let s;
+ if(a>=10000)s=Math.round(x).toLocaleString('uk-UA');else if(a>=100)s=x.toFixed(0);else if(a>=10)s=x.toFixed(1);else if(a>=1)s=x.toFixed(2);else if(a===0)s='0';else s=String(+x.toPrecision(3));
+ return s.replace('.',',').replace(/(,\d*?)0+$/,'$1').replace(/,$/,'').replace('-','−')}
+const L=m=>m>=1000?num(m/1000)+' км':m>=1?num(m)+' м':m>=0.01?num(m*100)+' см':num(m*1000)+' мм';
+const A=m=>m>=1e6?num(m/1e6)+' км²':m>=1?num(m)+' м²':m>=1e-4?num(m*1e4)+' см²':num(m*1e6)+' мм²';
+const Vv=m=>m>=1?num(m)+' м³':m>=1e-3?num(m*1000)+' л':m>=1e-6?num(m*1e6)+' см³':num(m*1e9)+' мм³';
+const R=k=>k>=1?num(k)+' : 1':'1 : '+num(1/k);
+const times=r=>r>=1?'у '+num(r)+' раз'+(r<5&&r>=2?'и':'')+' більше':'у '+num(1/r)+' раз'+(1/r<5&&1/r>=2?'и':'')+' менше';
+
+/* ---------- тіла ---------- */
+const BODY={
+ cube:{n:'Куб',p:[['a','Ребро a']],h:d=>d.a,w:d=>d.a,S:d=>6*d.a**2,V:d=>d.a**3,f:'S = 6a², V = a³'},
+ box:{n:'Прямокутний паралелепіпед',p:[['a','Довжина a'],['b','Ширина b'],['c','Висота c']],h:d=>d.c,w:d=>d.a,S:d=>2*(d.a*d.b+d.a*d.c+d.b*d.c),V:d=>d.a*d.b*d.c,f:'S = 2(ab + ac + bc), V = abc'},
+ cyl:{n:'Циліндр',p:[['d','Діаметр d'],['h','Висота h']],h:d=>d.h,w:d=>d.d,S:d=>Math.PI*d.d*d.h+Math.PI*d.d**2/2,V:d=>Math.PI*d.d**2/4*d.h,f:'S = πdh + πd²/2, V = πd²h/4'},
+ cone:{n:'Конус',p:[['d','Діаметр основи d'],['h','Висота h']],h:d=>d.h,w:d=>d.d,S:d=>{const r=d.d/2;return Math.PI*r*Math.hypot(r,d.h)+Math.PI*r*r},V:d=>Math.PI*(d.d/2)**2*d.h/3,f:'S = πrl + πr², V = πr²h/3'},
+ sph:{n:'Куля',p:[['d','Діаметр d']],h:d=>d.d,w:d=>d.d,S:d=>Math.PI*d.d**2,V:d=>Math.PI*d.d**3/6,f:'S = πd², V = πd³/6'},
+ pyr:{n:'Правильна чотирикутна піраміда',p:[['a','Сторона основи a'],['h','Висота h']],h:d=>d.h,w:d=>d.a,S:d=>d.a*d.a+2*d.a*Math.hypot(d.h,d.a/2),V:d=>d.a*d.a*d.h/3,f:'S = a² + 2a·hₐ, V = a²h/3'}
+};
+const PRE=[
+ {n:'Морський контейнер 20 футів',b:'box',d:{a:6.06,b:2.44,c:2.59},k:0.1,u:1},
+ {n:'Піраміда Хеопса',b:'pyr',d:{a:230.3,h:146.6},k:0.001,u:1},
+ {n:'Кубик Рубіка',b:'cube',d:{a:0.057},k:10,u:0.01},
+ {n:'Баскетбольний м’яч',b:'sph',d:{d:0.24},k:1,u:0.01},
+ {n:'Бляшанка 0,33 л',b:'cyl',d:{d:0.066,h:0.115},k:10,u:0.01},
+ {n:'Дорожній конус',b:'cone',d:{d:0.36,h:0.75},k:2,u:0.01},
+ {n:'Куб об’ємом 1 м³',b:'cube',d:{a:1},k:2,u:1},
+ {n:'Своє тіло',b:'cube',d:{a:0.5},k:1,u:0.01}
+];
+const S={b:'box',d:{},k:1,hum:1.7};
+
+/* ---------- 3D ---------- */
+const ok3=!!(window.THREE&&THREE.OrbitControls);
+let renderer,scene,camera,controls,desk,person,orig,model,grid,lbls=[];
+const V3=ok3?THREE.Vector3:null;
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+if(ok3){
+ const view=$('#view');renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,logarithmicDepthBuffer:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0,0);renderer.xr.enabled=true;view.appendChild(renderer.domElement);
+ scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(40,1,0.005,20000);camera.position.set(4,2.5,6);
+ controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+ scene.add(new THREE.HemisphereLight(0xffffff,0x777788,.95));const dl=new THREE.DirectionalLight(0xffffff,.7);dl.position.set(5,10,7);scene.add(dl);
+ desk=new THREE.Group();scene.add(desk);
+ new ResizeObserver(()=>{if(renderer.xr.isPresenting)return;const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}).observe(view);
+}else hint.textContent='Не вдалося завантажити Three.js — 3D-сцена недоступна, обчислення працюють.';
+
+function makePerson(H){
+ const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:isDark()?0xb9bcc2:0x6b7078,roughness:.7}),hd=H/8;
+ const cyl=(r,h,x,y,z=0)=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.9,h,16),m);c.position.set(x,y,z);g.add(c);return c};
+ cyl(H*.033,H*.47,-H*.05,H*.235);cyl(H*.033,H*.47,H*.05,H*.235);
+ const t=cyl(H*.1,H*.32,0,H*.47+H*.16);t.scale.z=.6;
+ cyl(H*.025,H*.36,-H*.135,H*.58);cyl(H*.025,H*.36,H*.135,H*.58);
+ cyl(H*.025,H*.05,0,H*.815);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(hd/2,24,16),m);head.position.y=H-hd/2;head.scale.set(.82,1,.9);g.add(head);
+ return g;
+}
+function makeBody(b,d,color,solid){
+ let geo,sx,sy,sz,rot=0;
+ if(b==='cube'){geo=new THREE.BoxGeometry(1,1,1);sx=sy=sz=d.a}
+ else if(b==='box'){geo=new THREE.BoxGeometry(1,1,1);sx=d.a;sy=d.c;sz=d.b}
+ else if(b==='cyl'){geo=new THREE.CylinderGeometry(.5,.5,1,48);sx=sz=d.d;sy=d.h}
+ else if(b==='cone'){geo=new THREE.ConeGeometry(.5,1,48);sx=sz=d.d;sy=d.h}
+ else if(b==='sph'){geo=new THREE.SphereGeometry(.5,40,24);sx=sy=sz=d.d}
+ else{geo=new THREE.ConeGeometry(Math.SQRT1_2,1,4);sx=sz=d.a;sy=d.h;rot=Math.PI/4}
+ const g=new THREE.Group(),inner=new THREE.Group();inner.rotation.y=rot;inner.scale.set(sx,sy,sz);inner.position.y=sy/2;g.add(inner);
+ if(solid)inner.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:.5,transparent:true,opacity:.92})));
+ else inner.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.07,depthWrite:false})));
+ if(b!=='sph')inner.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,20),new THREE.LineBasicMaterial({color})));
+ else{const r=new THREE.Mesh(new THREE.TorusGeometry(.5,.004,8,64),new THREE.MeshBasicMaterial({color}));r.rotation.x=Math.PI/2;r.position.y=0;inner.add(r)}
+ return g;
+}
+function label(t,color,size){
+ const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
+ x.font='700 60px "Space Grotesk", Inter, sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=12;x.lineJoin='round';
+ x.strokeStyle=isDark()?'rgba(17,19,22,.9)':'rgba(255,255,255,.92)';x.strokeText(t,256,64);x.fillStyle=color;x.fillText(t,256,64);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));
+ sp.scale.set(size*4,size,1);sp.renderOrder=10;return sp;
+}
+function cellFor(ext){return[0.01,0.1,1,10,100,1000].find(c=>ext/c<=40)||1000}
+function build(){
+ if(!ok3||renderer.xr.isPresenting)return;
+ while(desk.children.length)desk.remove(desk.children[0]);
+ const B=BODY[S.b],d=S.d,k=S.k,md={};for(const q in d)md[q]=d[q]*k;
+ const H=S.hum,gap=Math.max(.3,H*.25);
+ person=makePerson(H);desk.add(person);
+ const wm=B.w(md),hm=B.h(md);model=makeBody(S.b,md,COL.m,true);let x=H*.2+gap+wm/2;model.position.x=x;desk.add(model);
+ let right=x+wm/2,top=Math.max(H,hm);
+ const show=$('#showO').checked&&Math.abs(k-1)>1e-9;
+ if(show){const wo=B.w(d);orig=makeBody(S.b,d,COL.o,false);const xo=right+gap+wo/2;orig.position.x=xo;desk.add(orig);right=xo+wo/2;top=Math.max(top,B.h(d))}
+ const ext=Math.max(right+H*.3,top);
+ const cell=cellFor(ext*1.4),n=Math.ceil(ext*1.6/cell)*2;
+ const gd=isDark();grid=new THREE.GridHelper(n*cell,n,gd?0x4a4f57:0xb8bab4,gd?0x2a2e34:0xe4e4e0);grid.position.x=right/2;desk.add(grid);
+ const ls=Math.max(ext*.035,H*.06);
+ const l1=label(L(H),'#6b7078',ls);l1.position.set(0,H+ls*.8,0);desk.add(l1);
+ const l2=label(L(hm),COL.m,ls);l2.position.set(model.position.x,hm+ls*.8,0);desk.add(l2);
+ if(show){const l3=label(L(B.h(d)),COL.o,ls);l3.position.set(orig.position.x,B.h(d)+ls*.8,0);desk.add(l3)}
+ hint.textContent='Сітка: клітинка = '+L(cell)+'. Сіре — людина, корал — модель, синій каркас — оригінал.';
+ S.ext={right,top};
+}
+function fit(){
+ if(!ok3||!S.ext)return;const {right,top}=S.ext,cx=right/2,cy=top/2,r=Math.hypot(right/2+S.hum*.4,top/2)*1.15;
+ const dist=r/Math.sin(camera.fov*Math.PI/360);controls.target.set(cx,cy,0);
+ camera.position.set(cx+dist*.35,cy+dist*.25,dist*.9);camera.near=dist/2000;camera.far=dist*50;camera.updateProjectionMatrix();controls.update();
+}
+$('#fit').addEventListener('click',fit);
+if(ok3)renderer.setAnimationLoop((t,frame)=>{if(frame&&AR.on)arFrame(frame);else controls.update();renderer.render(scene,camera)});
+
+/* ---------- панель ---------- */
+const presetEl=$('#preset'),bodyEl=$('#body'),unitEl=$('#unit'),kr=$('#kr');
+presetEl.innerHTML=PRE.map((p,i)=>`<option value="${i}">${p.n}</option>`).join('');
+bodyEl.innerHTML=Object.keys(BODY).map(k=>`<option value="${k}">${BODY[k].n}</option>`).join('');
+const KP=[[0.001,'1 : 1000'],[0.01,'1 : 100'],[0.1,'1 : 10'],[0.5,'1 : 2'],[1,'1 : 1'],[2,'2 : 1'],[10,'10 : 1']];
+$('#kchips').innerHTML=KP.map(([k,t])=>`<button data-k="${k}" aria-pressed="false">${t}</button>`).join('');
+document.querySelectorAll('#kchips button').forEach(b=>b.addEventListener('click',()=>setK(+b.dataset.k)));
+function dimsUI(){
+ const B=BODY[S.b],u=+unitEl.value;
+ $('#dims').innerHTML=B.p.map(([k,t])=>`<div><label class="lbl" for="d_${k}">${t}</label><input type="number" id="d_${k}" min="0" step="any"></div>`).join('');
+ B.p.forEach(([k])=>{const el=$('#d_'+k);el.value=+(S.d[k]/u).toPrecision(4);el.addEventListener('input',()=>{const v=parseFloat(el.value.replace(',','.'));if(v>0){S.d[k]=v*+unitEl.value;refresh()}})});
+}
+unitEl.addEventListener('change',dimsUI);
+function setPreset(i){const p=PRE[i];S.b=p.b;S.d={...p.d};S.k=p.k;unitEl.value=String(p.u);bodyEl.value=p.b;presetEl.value=i;dimsUI();refresh(true)}
+presetEl.addEventListener('change',()=>setPreset(+presetEl.value));
+bodyEl.addEventListener('change',()=>{const nb=bodyEl.value,old=S.d,s=Math.max(...Object.values(old));S.b=nb;S.d={};BODY[nb].p.forEach(([k])=>S.d[k]=old[k]||s);presetEl.value=PRE.length-1;dimsUI();refresh(true)});
+function setK(k){S.k=Math.max(1e-3,Math.min(100,k));refresh(true)}
+kr.addEventListener('input',()=>{S.k=+(10**+kr.value).toPrecision(3);refresh(false)});
+kr.addEventListener('change',fit);
+$('#hum').addEventListener('input',()=>{const v=+$('#hum').value;if(v>=50&&v<=250){S.hum=v/100;refresh(false)}});
+$('#showO').addEventListener('change',()=>{refresh(true)});
+function refresh(doFit){
+ const B=BODY[S.b],d=S.d,k=S.k,md={};for(const q in d)md[q]=d[q]*k;
+ kr.value=Math.log10(k);$('#kval').innerHTML=`${R(k)} <small>k = ${num(k)}</small>`;
+ document.querySelectorAll('#kchips button').forEach(b=>b.setAttribute('aria-pressed',Math.abs(+b.dataset.k-k)<1e-9));
+ const ho=B.h(d),hm=B.h(md),So=B.S(d),Sm=B.S(md),Vo=B.V(d),Vm=B.V(md);
+ const rows=[['Висота',L(ho),L(hm),'k = '+num(k)],['Площа поверхні',A(So),A(Sm),'k² = '+num(k*k)],['Об’єм',Vv(Vo),Vv(Vm),'k³ = '+num(k**3)]];
+ $('#tbl').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="o">${r[1]}</td><td class="m">${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+ const H=S.hum,f=[];
+ f.push(`<p><b>Формули:</b> ${B.f}.</p>`);
+ const rh=hm/H;f.push(`<p>Модель ${Math.abs(rh-1)<.02?'приблизно вашого зросту':(rh>1?'вища за людину':'нижча за людину')+' '+(rh>1?'у '+num(rh):'у '+num(1/rh))+' раз'+((rh>1?rh:1/rh)<5&&(rh>1?rh:1/rh)>=2?'и':'')} (${L(hm)} проти ${L(H)}).</p>`);
+ if(Math.abs(k-1)>1e-9){
+  f.push(`<p>Фарби на модель піде ${times(k*k)}, а води в неї вміститься ${times(k**3)}, ніж для оригіналу.</p>`);
+  if(k<1)f.push(`<p>В оригіналі «поміститься» ≈ ${num(1/k**3)} таких моделей.</p>`);
+ }
+ const kh=H/ho;f.push(`<p>Щоб модель була вашого зросту, потрібен масштаб ${R(kh)}.</p>`);
+ f.push(`<p>Об’єм моделі ≈ ${Vm>=1e-3?num(Vm*1000)+' л':num(Vm*1e6)+' мл'}; з води вона важила б ≈ ${Vm*1000>=1000?num(Vm)+' т':Vm*1000>=1?num(Vm*1000)+' кг':num(Vm*1e6)+' г'}.</p>`);
+ $('#facts').innerHTML=f.join('');
+ if($('#arInfo'))$('#arInfo').textContent=`${BODY[S.b].n}, ${R(k)}: висота ${L(hm)}. Торкніться, щоб поставити.`;
+ build();if(doFit)fit();
+}
+
+/* ---------- AR / VR ---------- */
+const AR={on:false,mode:null,hit:null,ref:null,ret:null,placed:[]};
+const xrBtn=$('#xrBtn'),xrNote=$('#xrNote');
+(async()=>{
+ if(!ok3)return;
+ if(!navigator.xr){xrBtn.textContent='AR недоступна';xrNote.textContent='Браузер не підтримує WebXR. Відкрийте сторінку в Chrome на Android (ARCore) або в браузері Meta Quest.';return}
+ try{if(await navigator.xr.isSessionSupported('immersive-ar'))AR.mode='immersive-ar';else if(await navigator.xr.isSessionSupported('immersive-vr'))AR.mode='immersive-vr'}catch(e){}
+ if(!AR.mode){xrBtn.textContent='AR недоступна тут';xrNote.textContent='У вікні попереднього перегляду браузер блокує XR. Розмістіть файл на HTTPS-хостингу й відкрийте посилання на телефоні з ARCore або в гарнітурі.';return}
+ xrBtn.disabled=false;xrBtn.textContent=AR.mode==='immersive-ar'?'Поставити в AR':'Увійти у VR (1 : 1)';
+})();
+function reticle(){const r=new THREE.Mesh(new THREE.RingGeometry(.07,.09,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:COL.tape}));r.matrixAutoUpdate=false;r.visible=false;scene.add(r);return r}
+xrBtn.addEventListener('click',async()=>{
+ try{
+  const ui=$('#arUI'),ar=AR.mode==='immersive-ar';
+  const sess=await navigator.xr.requestSession(AR.mode,{optionalFeatures:['local-floor','hit-test','dom-overlay'],domOverlay:{root:ui}});
+  const lf=!sess.enabledFeatures||sess.enabledFeatures.includes('local-floor');
+  renderer.xr.setReferenceSpaceType(lf?'local-floor':'local');
+  try{await renderer.xr.setSession(sess)}catch(e){renderer.xr.setReferenceSpaceType('local');await renderer.xr.setSession(sess)}
+  AR.on=true;AR.floor=lf?0:-1.4;controls.enabled=false;ui.style.display='flex';
+  if(ar){desk.visible=false;AR.ret=AR.ret||reticle();
+   try{const vs=await sess.requestReferenceSpace('viewer');AR.hit=await sess.requestHitTestSource({space:vs})}catch(e){AR.hit=null}
+   sess.addEventListener('select',placeAR);
+  }else{desk.position.set(-S.ext.right/2,AR.floor,-2);scene.background=new THREE.Color(0x1b1e23)}
+  sess.addEventListener('end',()=>{AR.on=false;AR.hit=null;controls.enabled=true;desk.visible=true;desk.position.set(0,0,0);scene.background=null;ui.style.display='none';if(AR.ret)AR.ret.visible=false;
+   const v=$('#view');renderer.setSize(v.clientWidth,v.clientHeight);camera.aspect=v.clientWidth/v.clientHeight;camera.updateProjectionMatrix();refresh(true)});
+ }catch(e){xrNote.textContent='Не вдалося запустити XR: '+e.message}
+});
+function arFrame(frame){
+ if(!AR.hit||!AR.ret)return;const hr=frame.getHitTestResults(AR.hit);
+ if(hr.length){const p=hr[0].getPose(renderer.xr.getReferenceSpace());if(p){AR.ret.visible=true;AR.ret.matrix.fromArray(p.transform.matrix)}}else AR.ret.visible=false;
+}
+function placeAR(){
+ const md={};for(const q in S.d)md[q]=S.d[q]*S.k;const g=makeBody(S.b,md,COL.m,true);
+ if(AR.ret&&AR.ret.visible)g.position.setFromMatrixPosition(AR.ret.matrix);
+ else{const c=new V3();camera.getWorldPosition(c);const dir=new V3();camera.getWorldDirection(dir);dir.y=0;dir.normalize();g.position.copy(c).addScaledVector(dir,1.5);g.position.y=AR.floor}
+ const hm=BODY[S.b].h(md),l=label(L(hm),COL.m,.06);l.position.y=hm+.06;g.add(l);
+ scene.add(g);AR.placed.push(g);
+}
+$('#arClear').addEventListener('click',()=>{AR.placed.forEach(g=>scene.remove(g));AR.placed=[]});
+$('#arExit').addEventListener('click',()=>renderer.xr.getSession()?.end());
+
+/* ---------- фото-вимірювач ---------- */
+const ph=$('#ph'),pc=ph.getContext('2d');const P={src:null,corners:[],meas:[],cur:null,H:null,dets:[]};
+function solve(M,b){const n=b.length,a=M.map((r,i)=>[...r,b[i]]);
+ for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(a[r][c])>Math.abs(a[p][c]))p=r;[a[c],a[p]]=[a[p],a[c]];
+  if(Math.abs(a[c][c])<1e-12)return null;for(let r=0;r<n;r++)if(r!==c){const f=a[r][c]/a[c][c];for(let k=c;k<=n;k++)a[r][k]-=f*a[c][k]}}
+ return a.map((r,i)=>r[n]/r[i]);}
+function homog(s,d){const M=[],b=[];for(let i=0;i<4;i++){const[x,y]=s[i],[u,v]=d[i];M.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);M.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}const h=solve(M,b);return h?[...h,1]:null}
+const hap=(H,[x,y])=>{const w=H[6]*x+H[7]*y+1;return[(H[0]*x+H[1]*y+H[2])/w,(H[3]*x+H[4]*y+H[5])/w]};
+const pd=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+function setRef(){
+ if(P.corners.length<4){P.H=null;return}
+ const [w,h]=$('#ref').value.split(',').map(Number),c=P.corners,e01=(pd(c[0],c[1])+pd(c[2],c[3]))/2,e12=(pd(c[1],c[2])+pd(c[3],c[0]))/2;
+ const W=e01>=e12?Math.max(w,h):Math.min(w,h),Hh=e01>=e12?Math.min(w,h):Math.max(w,h);
+ P.H=homog(c,[[0,0],[W,0],[W,Hh],[0,Hh]]);
+}
+$('#ref').addEventListener('change',()=>{setRef();drawPh();listM()});
+function useImage(src){P.src=src;P.corners=[];P.meas=[];P.cur=null;P.H=null;P.dets=[];
+ const s=Math.min(1,1600/Math.max(src.width,src.height));ph.width=Math.round(src.width*s);ph.height=Math.round(src.height*s);
+ ph.hidden=false;$('#phEmpty').hidden=true;drawPh();listM();steps()}
+$('#phFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>useImage(im);im.src=URL.createObjectURL(f)});
+$('#demo').addEventListener('click',()=>{
+ // синтетична сцена: підлога в перспективі, аркуш A4 і книга 24 × 17 см
+ const c=document.createElement('canvas');c.width=1200;c.height=800;const x=c.getContext('2d');
+ const Hd=homog([[0,0],[100,0],[100,100],[0,100]],[[330,300],[870,300],[1080,760],[120,760]]);
+ const g=x.createLinearGradient(0,0,0,800);g.addColorStop(0,'#cfc8bc');g.addColorStop(1,'#a99f90');x.fillStyle=g;x.fillRect(0,0,1200,800);
+ x.strokeStyle='rgba(0,0,0,.08)';for(let i=0;i<=100;i+=10){const a=hap(Hd,[i,0]),b=hap(Hd,[i,100]);x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke();const p=hap(Hd,[0,i]),q=hap(Hd,[100,i]);x.beginPath();x.moveTo(...p);x.lineTo(...q);x.stroke()}
+ const quad=(pts,fill)=>{x.beginPath();pts.map(p=>hap(Hd,p)).forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();x.fillStyle=fill;x.fill();x.strokeStyle='rgba(0,0,0,.35)';x.stroke()};
+ quad([[12,40],[41.7,40],[41.7,61],[12,61]],'#fbfbf8');
+ quad([[55,30],[79,30],[79,47],[55,47]],'#2f5fb3');
+ x.fillStyle='#fff';x.font='600 22px Inter, sans-serif';const t=hap(Hd,[60,38.5]);x.fillText('Книга',t[0]-5,t[1]+8);
+ x.fillStyle='rgba(0,0,0,.5)';const t2=hap(Hd,[20,51]);x.fillText('A4',t2[0],t2[1]);
+ const im=new Image();im.onload=()=>{useImage(im);$('#ref').value='21,29.7';$('#detNote').textContent='Демо: книга має 24 × 17 см. Позначте кути аркуша A4, потім виміряйте сторони книги й порівняйте.'};im.src=c.toDataURL();
+});
+function cpos(e){const r=ph.getBoundingClientRect();return[(e.clientX-r.left)*ph.width/r.width,(e.clientY-r.top)*ph.height/r.height]}
+ph.addEventListener('pointerdown',e=>{
+ const p=cpos(e);
+ if(P.corners.length<4){P.corners.push(p);if(P.corners.length===4)setRef()}
+ else if(!P.cur)P.cur=p;else{P.meas.push([P.cur,p]);P.cur=null}
+ drawPh();listM();steps();
+});
+function steps(){const s=P.corners.length<4?0:1;document.querySelectorAll('#steps li').forEach((li,i)=>li.classList.toggle('on',i===s))}
+function cm(a,b){if(!P.H)return NaN;return pd(hap(P.H,a),hap(P.H,b))}
+function listM(){$('#mlist').innerHTML='';const add=t=>{const li=document.createElement('li');li.textContent=t;$('#mlist').appendChild(li)};
+ if(P.src&&P.corners.length<4)add(`Позначено кутів еталона: ${P.corners.length} з 4`);
+ P.meas.forEach((m,i)=>add(`Відрізок ${i+1}: ${num(cm(m[0],m[1]))} см`));
+ P.dets.forEach(d=>add(`${d.name}: ${d.txt}`));
+}
+function dot(p,col,t){pc.fillStyle=col;pc.beginPath();pc.arc(p[0],p[1],Math.max(6,ph.width/200),0,7);pc.fill();if(t){pc.fillStyle='#fff';pc.font=`700 ${Math.max(12,ph.width/110)}px Inter`;pc.textAlign='center';pc.textBaseline='middle';pc.fillText(t,p[0],p[1]+1)}}
+function tag(t,x,y,col){const fs=Math.max(14,ph.width/70);pc.font=`700 ${fs}px Inter`;const w=pc.measureText(t).width+12;pc.fillStyle=col;pc.fillRect(x,y-fs-8,w,fs+10);pc.fillStyle='#15171a';pc.textAlign='left';pc.textBaseline='alphabetic';pc.fillText(t,x+6,y-6)}
+function drawPh(){
+ if(!P.src)return;pc.drawImage(P.src,0,0,ph.width,ph.height);const lw=Math.max(2,ph.width/400);pc.lineWidth=lw;
+ const c=P.corners;if(c.length){pc.strokeStyle=COL.tape;pc.beginPath();c.forEach((p,i)=>i?pc.lineTo(...p):pc.moveTo(...p));if(c.length===4)pc.closePath();pc.stroke();c.forEach((p,i)=>dot(p,COL.tape,String(i+1)))}
+ P.meas.forEach(([a,b],i)=>{pc.strokeStyle=COL.m;pc.lineWidth=lw*1.5;pc.beginPath();pc.moveTo(...a);pc.lineTo(...b);pc.stroke();dot(a,COL.m);dot(b,COL.m);tag(num(cm(a,b))+' см',(a[0]+b[0])/2+8,(a[1]+b[1])/2-6,'#fff')});
+ if(P.cur)dot(P.cur,COL.m);
+ P.dets.forEach(d=>{pc.strokeStyle='#22c55e';pc.lineWidth=lw*1.5;pc.strokeRect(d.b[0],d.b[1],d.b[2],d.b[3]);tag(d.name+(d.short?' '+d.short:''),d.b[0],d.b[1],'#bbf7d0')});
+}
+$('#clrM').addEventListener('click',()=>{P.meas=[];P.cur=null;P.dets=[];drawPh();listM()});
+$('#clrR').addEventListener('click',()=>{P.corners=[];P.H=null;drawPh();listM();steps()});
+
+/* ---------- ML: детекція COCO-SSD ---------- */
+const UK={person:'людина',bottle:'пляшка',cup:'чашка',chair:'стілець',laptop:'ноутбук',book:'книга','cell phone':'телефон',tv:'телевізор',couch:'диван','dining table':'стіл','potted plant':'вазон',keyboard:'клавіатура',mouse:'миша',backpack:'рюкзак',clock:'годинник',vase:'ваза',car:'автомобіль',bicycle:'велосипед',dog:'собака',cat:'кіт','teddy bear':'іграшка','sports ball':'м’яч',scissors:'ножиці',bed:'ліжко',bench:'лавка',handbag:'сумка',umbrella:'парасолька',banana:'банан',apple:'яблуко',orange:'апельсин','wine glass':'келих',bowl:'миска',remote:'пульт'};
+let net=null;
+const loadJS=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('скрипт не завантажився'));document.head.appendChild(s)});
+$('#det').addEventListener('click',async()=>{
+ const note=$('#detNote');if(!P.src){note.textContent='Спершу завантажте фото.';return}
+ const btn=$('#det');btn.disabled=true;
+ try{
+  if(!net){note.textContent='Завантажую нейромережу (≈ 5 МБ)…';
+   if(!window.tf)await loadJS('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js');
+   if(!window.cocoSsd)await loadJS('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+   net=await cocoSsd.load()}
+  note.textContent='Шукаю предмети…';const pr=await net.detect(ph,12,0.45);
+  P.dets=pr.map(o=>{const b=o.bbox,name=UK[o.class]||o.class;let txt=`впевненість ${Math.round(o.score*100)}%`,short='';
+   if(P.H){const bx=b[0]+b[2]/2,by=b[1]+b[3],s=cm([bx-10,by],[bx+10,by])/20;const hh=b[3]*s,ww=b[2]*s;txt=`≈ ${num(hh)} см заввишки, ≈ ${num(ww)} см завширшки (${Math.round(o.score*100)}%)`;short='≈ '+num(hh)+' см'}
+   return{b,name,txt,short}});
+  drawPh();listM();
+  note.textContent=pr.length?(P.H?'Розмір оцінено за масштабом еталона біля основи предмета — це наближення.':'Позначте еталон, щоб отримати розміри в сантиметрах.'):'Нейромережа не знайшла знайомих предметів. На синтетичній демо-сцені їх і немає — спробуйте справжнє фото.';
+ }catch(e){note.textContent='Нейромережу не вдалося завантажити. У вікні попереднього перегляду браузер блокує завантаження її ваг; на власному HTTPS-хостингу (GitHub Pages) кнопка працює. Ручні виміри працюють і тут.'}
+ btn.disabled=false;
+});
+
+const rethemes=()=>{refresh(false)};
+new MutationObserver(rethemes).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',rethemes);
+setPreset(0);steps();
+}
+</script>
+</body>
+</html>
